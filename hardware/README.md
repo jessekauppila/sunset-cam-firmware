@@ -36,6 +36,37 @@ The camera's stand is assumed removed and its cable assumed to leave at the
 rear; neither has a slot. Print in PETG or ASA, frame glass-side down, cradle
 front-down, no supports.
 
+## Knob sampler: `knob-sampler.scad` (not yet printed)
+
+A test print for choosing the locking pin's knob by feel, before the mount's
+pin is redesigned around a Technic-sized (4.8 mm) hole. One small plate,
+115 × 63 × 11 mm:
+
+- **Eight knobs**, 16 mm across and 9.5 mm tall. Four grip styles (diamond,
+  straight, fluted, lobed), each with straight sides (A–D) and with a waist to
+  pull against (E–H). The letter is under each knob.
+- **Two sun knobs**, 20 mm across, shaped like the site's sun icon, where the
+  rays are the grip. **I** has a domed face with the icon's features as 0.6 mm
+  grooves, shown by shadow, so it needs no second colour; its pin goes into a
+  blind hole underneath. `sun_face` picks `icon` (the site's solemn face),
+  `smirk` (the mouth tipped so one corner lifts) or `none`. **J** keeps the
+  open bolt pocket, so the bolt's head is the sun's face.
+- **A hole gauge**: seven holes from 4.6 to 5.2 mm, printed sideways like the
+  mount's pin holes. Try a Technic pin, a #10 bolt and a 3/16 in rod in each
+  and note which size fits best.
+
+```sh
+openscad -o sampler.stl -D 'part="plate"' knob-sampler.scad
+```
+
+Knobs A–H take a #10 socket-head cap screw from the top. Surface finish is a
+slicer setting: print the plate again with 0.08 mm layers, or with fuzzy skin,
+to compare.
+
+Checked in the model only: the plate exports as a closed solid, and the waist's
+overhang stays under 45°. The bolt bore (4.4 mm) and head pocket are from
+nominal #10 sizes, not a measured bolt.
+
 ## Fixed wedge: `window-wedge-mount.scad` (earlier design)
 
 `window-wedge-mount.scad` is a one-piece, light-tight hood that sticks to the
