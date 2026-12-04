@@ -38,8 +38,26 @@
 // front-down, the pin head-down. Print in PETG or ASA, not PLA (a dark part
 // against sunny glass gets hot enough to soften PLA).
 //
-// CAMERA DIMENSIONS ARE ESTIMATES. Measure the camera's front face with
-// calipers before printing and set face_w / face_h.
+// The camera body (52 x 52 x 52 mm) was measured on a Wyze Cam v3. The folded
+// stand's sizes (stand_*) are partly read off photos: measure before printing.
+//
+// stand = "folded" keeps the camera's stand on. The stand folds forward and
+// lies flat under the camera, as in the commercial window mounts, and the
+// cradle's pocket gets a narrower lower part for it. The camera rests on the
+// two shoulders either side of that lower part.
+//
+// stand = "folded_both" adds the same space above the camera too. The cradle
+// is then the same either way up, so the camera goes in upright whichever way
+// the frame is turned, and the lens stays on the cradle's centre.
+//
+// stand = "through" keeps the mount at its smallest: the folded stand passes
+// through openings in the cradle and in the frame's roof and floor. The
+// openings are fan-shaped so the stand can swing with the camera, which leaves
+// a gap in front of the cradle at 10 and 20 degrees: room light can reach the
+// glass there. The pin moves out onto an ear so its holes miss the openings.
+//
+// thin_caps = true makes the roof and floor thin, so the mount is shorter and
+// only the two side walls take tape.
 
 /* [What to show] */
 part = "assembly";       // [assembly, frame, cradle, pin, plate]
@@ -53,7 +71,17 @@ show_view = false;       // assembly only: what the lens sees
 /* [Camera] */
 face_w = 52;             // front face width
 face_h = 52;             // front face height
-cam_depth = 58.5;        // front to back
+cam_depth = 52;          // front to back
+stand = "off";           // [off, folded, folded_both, through]
+stand_w = 45;            // stand's foot: width
+stand_len = 43;          //   length front to back (from a photo)
+stand_t = 10;            //   thickness
+stand_gap = 5;           // folded: camera's underside to the top of the foot (from a photo)
+stand_back = 34;         // camera's front face to the front of the stand's hinge
+stand_clear = 0.75;      // slack around the folded stand
+thin_caps = false;       // thin roof and floor: shorter, but tape on the side walls only
+thin_t = 4;              //   their thickness
+ear_w = 8;               // stand = "through": width of the ear that carries the pin
 hfov = 102;              // horizontal field of view, degrees (provisional)
 vfov = 54;               // vertical field of view, degrees (provisional)
 
@@ -89,7 +117,15 @@ max_a = max(angles);
 pocket_w = face_w + 2 * clearance;
 pocket_h = face_h + 2 * clearance;
 W = pocket_w + 2 * side_wall;        // cradle outside width
-H = pocket_h + 2 * cap_wall;         // cradle outside height
+through = stand == "through";
+has_stand = stand != "off";
+stand_sides = stand == "folded_both" ? 2 : stand == "folded" ? 1 : 0;
+folded = stand_sides > 0;
+stand_h = folded ? stand_gap + stand_t + stand_clear : 0;   // extra pocket height for the stand
+stand_pw = stand_w + 2 * stand_clear;                       // width of that part
+slot_w0 = plate_t + cam_depth - 1 - stand_len - stand_clear;   // where the stand's foot starts, from the cradle's front
+H = pocket_h + stand_sides * stand_h + 2 * cap_wall;   // cradle outside height
+cam_y = stand_sides == 1 ? stand_h / 2 : 0;   // the camera's centre sits this far above the cradle's
 D = sleeve_d;
 Hin = H + 2 * gap;                   // clear height between roof and floor
 yin = Hin / 2;
@@ -97,7 +133,7 @@ yin = Hin / 2;
 // Plan positions in the cradle's own frame: u across (0 = pivot side), w back
 // from its front face.
 P = [4, 4];                          // pivot
-I = [W - 4, 4];                      // locking pin
+I = through ? [W + ear_w / 2, 4] : [W - 4, 4];   // locking pin
 
 function rot(v, a) = [v[0] * cos(a) - v[1] * sin(a), v[0] * sin(a) + v[1] * cos(a)];
 // The pivot sits just far enough from the glass for the cradle's front corner
@@ -124,7 +160,7 @@ xi1 = sqrt(Ra * Ra - zp * zp);
 x_open0 = -norm(P) - 0.6;            // the rim's opening starts beside the cradle's corner
 
 flat = style == "flat";
-roof_t = flat ? rim : inner_t;
+roof_t = thin_caps ? thin_t : flat ? rim : inner_t;
 side_t = flat ? rim : wall;
 xo0 = xi0 - side_t;
 xo1 = xi1 + side_t;
@@ -145,6 +181,17 @@ module cavity_plan() {
     }
 }
 
+// stand = "through": the opening the folded stand needs in the roof and
+// floor, over every angle the cradle can be pinned at.
+module stand_window_plan() {
+    u0 = W / 2 - stand_pw / 2 - 0.5;
+    u1 = W / 2 + stand_pw / 2 + 0.5;
+    w0 = slot_w0 - 0.5;
+    w1 = 120;
+    for (a = [0:2:max_a])
+        polygon([place([u0, w0], a), place([u1, w0], a), place([u1, w1], a), place([u0, w1], a)]);
+}
+
 module rounded_plate(x0, x1, y0, y1, t, r = 4) {
     hull() for (x = [x0 + r, x1 - r], y = [y0 + r, y1 - r]) translate([x, y, 0]) cylinder(r = r, h = t, $fn = 32);
 }
@@ -155,7 +202,7 @@ module view_cone(a) {
     hw = L * tan(hfov / 2 + fov_margin);
     hh = L * tan(vfov / 2 + fov_margin);
     c = place([W / 2, plate_t], a);
-    translate([c[0], 0, c[1]]) rotate([0, -a, 0]) hull() {
+    translate([c[0], cam_y, c[1]]) rotate([0, -a, 0]) hull() {
         cube([8, 30, 0.02], center = true);
         translate([0, 0, -L]) cube([8 + 2 * hw, 30 + 2 * hh, 0.02], center = true);
     }
@@ -195,6 +242,14 @@ module labels(top) {
 // with a few ribs across it. It is closed on the room side by a thin cap the
 // printer bridges (the widest span is a few millimetres).
 module hollow() {
+    difference() {
+        hollow_all();
+        // keep a wall around the stand's openings
+        if (through) both() up(yin - 1, roof_t + 2) offset(delta = wall) stand_window_plan();
+    }
+}
+
+module hollow_all() {
     translate([0, 0, flange_t]) linear_extrude(hood_d - flange_t - 1.2) difference() {
         translate([xo0 + wall, -yo + wall]) square([xo1 - xo0 - 2 * wall, 2 * yo - 2 * wall]);
         translate([xi0 - wall, -yin - inner_t]) square([xi1 - xi0 + 2 * wall, Hin + 2 * inner_t]);
@@ -228,6 +283,7 @@ module frame() {
         if (flat) hollow();
         pivot_seats();
         pin_holes();
+        if (through) both() up(yin - 1, roof_t + 2) stand_window_plan();
         labels(true);
         labels(false);
         for (a = angles) view_cone(a);
@@ -242,6 +298,7 @@ module cradle_local() {
         union() {
             translate([0, -H / 2, 0]) cube([W, H, D]);
             translate([W - 0.01, -H / 2, 0]) cube([lip_x, H, plate_t]);
+            if (through) translate([W - 0.01, -H / 2, 0]) cube([ear_w, H, 2 * I[1]]);
             // pivot stubs: round, with two flats that line up with the frame's
             // grooves only when the cradle is at entry_a
             translate([P[0], 0, P[1]]) both() up(H / 2 - 0.01, stub_h) intersection() {
@@ -249,16 +306,28 @@ module cradle_local() {
                 rotate(-entry_a) square([stub_flat, stub_d + 1], center = true);
             }
         }
-        translate([side_wall, -pocket_h / 2, plate_t]) cube([pocket_w, pocket_h, D]);
-        translate([W / 2 - ow / 2, -oh / 2, -1]) cube([ow, oh, plate_t + 2]);
+        translate([side_wall, cam_y - pocket_h / 2, plate_t]) cube([pocket_w, pocket_h, D]);
+        // room for the folded stand, narrower than the camera so the camera
+        // rests on a shoulder each side
+        if (folded) translate([W / 2 - stand_pw / 2, -H / 2 + cap_wall, plate_t]) cube([stand_pw, stand_h + 0.01, D]);
+        // stand = "through": the stand passes out through the cradle's floor
+        // (and its roof, so the cradle works either way up)
+        if (through) translate([W / 2 - stand_pw / 2, -H / 2 - 1, slot_w0]) cube([stand_pw, H + 2, D]);
+        if (stand_sides == 2) translate([W / 2 - stand_pw / 2, H / 2 - cap_wall - stand_h - 0.01, plate_t]) cube([stand_pw, stand_h + 0.01, D]);
+        translate([W / 2 - ow / 2, cam_y - oh / 2, -1]) cube([ow, oh, plate_t + 2]);
         translate([I[0], 0, I[1]]) rotate([90, 0, 0]) cylinder(d = socket_d, h = H + 2, center = true, $fn = 24);
     }
 }
 
 module camera_local() {
-    translate([side_wall + clearance, -face_h / 2, plate_t]) {
+    translate([side_wall + clearance, cam_y - face_h / 2, plate_t]) {
         color("white") cube([face_w, face_h, cam_depth]);
         color("#111") translate([face_w / 2, face_h / 2, -0.4]) cylinder(d = 26, h = 0.5, $fn = 48);
+        // the stand, folded forward under the camera
+        if (has_stand) color("#ddd") {
+            translate([face_w / 2 - stand_w / 2, -stand_gap - stand_t, cam_depth - 1 - stand_len]) cube([stand_w, stand_t, stand_len]);
+            translate([face_w / 2 - 12, -stand_gap, stand_back]) cube([24, stand_gap, 10]);
+        }
     }
 }
 
