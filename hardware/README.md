@@ -29,11 +29,33 @@ tape rim on the inside, 106 × 80 × 42 mm), `wings` or `rails`.
 Checked in the model only: the cradle clears the frame at 0, 10, 20 and 30°,
 and the pivot stubs cannot leave their grooves at 0, 10 or 20°.
 
-Not checked: nothing has been printed. The camera size (52 × 52 × 58.5 mm) is
-an estimate, so measure the face with calipers and set `face_w` / `face_h`
-first. The pivot stubs hold by about 0.5 mm, which is tight for a home printer.
-The camera's stand is assumed removed and its cable assumed to leave at the
-rear; neither has a slot. Print in PETG or ASA, frame glass-side down, cradle
+`stand` says what happens to the camera's own stand. `off` (the default)
+assumes it has been unscrewed. `folded` keeps it on: the stand folds forward
+and lies flat under the camera, as in the commercial window mounts, and the
+cradle's pocket gets a narrower lower part to hold it. That makes the mount
+16 mm taller (106 × 96 × 42 mm). With `folded`, turning the frame upside down
+also turns the camera upside down, so the picture has to be flipped in the
+camera's settings. `folded_both` adds the same space above the camera, so the
+cradle is the same either way up and the camera always goes in upright; the
+mount is then 106 × 112 × 42 mm. `through` keeps the mount at 106 × 80 mm by
+passing the folded stand through openings in the cradle and in the frame's roof
+and floor; the openings leave a gap in front of the cradle at 10 and 20
+degrees, so room light can reach the glass there, and the pin moves out onto an
+ear. `thin_caps=true` thins the roof and floor to 4 mm (106 × 100 mm with
+`folded_both`), which leaves only the two side walls for tape.
+
+```sh
+openscad -o cradle.stl -D 'part="cradle"' -D 'stand="folded"' window-pivot-mount.scad
+openscad -o frame.stl  -D 'part="frame"'  -D 'stand="folded"' window-pivot-mount.scad
+```
+
+Not checked: nothing has been printed. The camera body (52 × 52 × 52 mm) was
+measured on a Wyze Cam v3. The folded stand's length (43 mm) and the 5 mm
+between the camera and the stand's foot were read off a photo, so measure them
+and set `stand_len` / `stand_gap` before printing with `folded`. The camera's
+bottom corners are rounded, so it will sit a little lower on the cradle's
+shoulders than drawn. The pivot stubs hold by about 0.5 mm, which is tight for
+a home printer. The cable is assumed to leave at the rear. Print in PETG or ASA, frame glass-side down, cradle
 front-down, no supports.
 
 ## Fixed wedge: `window-wedge-mount.scad` (earlier design)
